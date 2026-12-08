@@ -49,6 +49,14 @@ COPY ../../assets/nginx/default /etc/nginx/sites-enabled/default
 RUN mkdir /etc/nginx/custom-conf/; \
     touch /etc/nginx/custom-conf/dummy.conf;
 
+# Disable OPcache JIT buffer allocation when JIT is off (avoids PHP 8.4 arm64 PIE/mmap collisions)
+RUN set -e; \
+    if [ -f "/etc/php/$PHP_VERSION/mods-available/opcache.ini" ] && \
+       grep -q '^opcache\.jit=off' "/etc/php/$PHP_VERSION/mods-available/opcache.ini" && \
+       ! grep -q '^opcache\.jit_buffer_size=' "/etc/php/$PHP_VERSION/mods-available/opcache.ini"; then \
+        echo "opcache.jit_buffer_size=0" >> "/etc/php/$PHP_VERSION/mods-available/opcache.ini"; \
+    fi
+
 # Fix Permissions
 RUN chown -R www-data. /var/log/nginx; \
     chown -R www-data. /var/lib/nginx; \
